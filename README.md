@@ -81,6 +81,115 @@ The engine in `src/lib/outfits.ts` is a pure, deterministic scorer:
 
 The same engine powers Today, Week, the editor preview, presets and Insights, so scores and validity always agree.
 
+## CLI, MCP and HTTP API
+
+The same deterministic engine is also exposed outside the browser — no AI, no network, no paid APIs, read-only, and the same inputs always give the same output. All three surfaces run over the 18-piece demo wardrobe, the constraint packs from `src/lib/packs.ts` and the pretrained priors from `src/lib/priors.ts`.
+
+The engine is bundled into `dist-engine/wardrobed-engine.mjs` by `scripts/build-engine.mjs` (esbuild, `import.meta.glob` stubbed for Node). The bundle is gitignored and rebuilt by `npm run build:engine`, `npm run build` and `postinstall`; the CLI and MCP server also rebuild it automatically if it is missing.
+
+### CLI
+
+```bash
+npm run cli -- items
+npm run cli -- suggest --slot dress --day-type formal --weather cold --limit 3
+npm run cli -- score --top 04 --bottom 15 --layer 18 --accessory 16 \
+  --slot dress --day-type formal --weather cold --json
+npm run cli -- explain --top 04 --bottom 15 --layer 18 --accessory 16 \
+  --slot dress --day-type formal --weather cold
+npm run cli -- plan --weather cold --days 7 --start 2026-12-28
+npm run cli -- mcp
+```
+
+Or run `node bin/wardrobed.mjs <command>` directly, or `npm link` once for a global `wardrobed` binary. Every command prints human-readable text by default and JSON with `--json`. Exit codes: `0` success (including `score` results with engine `errors` — check `valid`), `2` usage/validation, `1` unexpected.
+
+| Command | What it does |
+| --- | --- |
+| `items` | List the 18-piece demo wardrobe (`--category`, `--clean`, `--laundry`, `--detail summary\|full`). |
+| `suggest` | Top outfits for `--slot home\|dress\|out --day-type formal\|smart\|weekend --weather cold\|mild\|warm` (`--limit 1-24`, `--laundry`, `--packs`, `--no-packs`, `--detail`). |
+| `score` | Score a manual look with `buildCustomOutfit` (`--top`, `--bottom`, `--layer` repeatable, `--accessory`, `--inner thermal\|vest`, slot/day-type/weather, `--packs`, `--no-packs`). |
+| `explain` | Plain-English reasons plus the five-check breakdown (same flags as `score`). |
+| `plan` | Plan 1–7 days (`--weather`, `--days`, `--start YYYY-MM-DD`, `--laundry`, `--packs`, `--no-packs`); 7 days = 14 slots. |
+| `mcp` | Start the MCP server over stdio. |
+| `help [command]`, `--version` | Help and version. |
+
+Example output:
+
+```text
+$ node bin/wardrobed.mjs suggest --slot dress --day-type formal --weather cold --limit 1
+Wardrobed suggest — dress · formal · cold · packs: uniform, smart, casual (1 look)
+
+1. White shirt + Navy trousers + Navy puffer + Navy tie
+   Score 99/99 · Scorecard 22/25 · Pass
+   Checks: Colour 5 · Style 4 · Weather 4 · Freshness 4 · Layers 5
+   Pieces: 04 White shirt (top) · 15 Navy trousers (bottom) · 18 Navy puffer (layer) · 16 Navy tie (accessory)
+   Why:
+   - Matches the formal dress code: formal trousers, a collared shirt and a tie.
+   - The white + navy pairing is a classic neutral base — clean and deliberate.
+   ...
+```
+
+### Constraint packs on the surface
+
+The demo's pack ids are `uniform` (School uniform), `smart` (Smart casual) and `casual` (Casual). All three are enabled by default, same as the app. Pass a subset to choose packs:
+
+- **CLI**: `--packs smart` or `--packs uniform,casual`; `--no-packs` (or `--packs none`) disables every pack.
+- **MCP**: `packs: ["smart"]`; `packs: []` for none.
+- **HTTP API**: `?packs=smart` or `?packs=uniform,casual`; `?packs=none` (or `packs: []` in a POST body) for none.
+
+A rule is active when any enabled pack turns it on; the dress-code slot is governed by the highest-priority enabled dress pack (`uniform` → `smart` → none). With `--packs smart`, the dress-code slot becomes smart casual and formal days drop ties. With no dress pack enabled, every day becomes a weekend day (home + out looks) and `suggest --slot dress` returns no outfits; manual `score` still works and warns that no dress-code pack is active. Unknown pack ids are rejected with a validation error.
+
+### MCP server
+
+```bash
+node mcp/server.mjs        # or: npm run mcp, or: node bin/wardrobed.mjs mcp
+```
+
+Speaks MCP over stdio for Claude Desktop, Cursor or any MCP client. Client config:
+
+```json
+{
+  "mcpServers": {
+    "wardrobed": {
+      "command": "node",
+      "args": ["/absolute/path/to/wardrobed-public/mcp/server.mjs"]
+    }
+  }
+}
+```
+
+Five read-only tools (all annotated `readOnlyHint: true`, compact JSON by default, `detail: "full"` on demand):
+
+| Tool | Inputs | Returns |
+| --- | --- | --- |
+| `wardrobed_list_items` | `category?`, `clean?`, `laundry?`, `detail?` | `{count, total, physicalPieces, filters, items}` |
+| `wardrobed_suggest_outfits` | `slot`, `dayType`, `weather`, `limit?`, `laundry?`, `packs?`, `detail?` | `{query, count, outfits}` with score, checks, pieces, reasons |
+| `wardrobed_score_outfit` | `top`, `bottom`, `layers?`, `accessory?`, `inner?`, `slot`, `dayType`, `weather`, `laundry?`, `packs?`, `detail?` | `{valid, score, total, pass, checks, pieces, reasons, warnings, errors, outfit}` |
+| `wardrobed_plan_week` | `weather?`, `days?`, `start?`, `laundry?`, `packs?`, `detail?` | `{query, weather, dayCount, slotCount, plannedCount, missing, days}` |
+| `wardrobed_explain_outfit` | same as `wardrobed_score_outfit` | `{valid, score, total, pass, checks: [{key, label, score, verdict, measures, explanation}], reasons, warnings, errors, outfit}` |
+
+### HTTP API
+
+Vercel serverless functions under `api/` (read-only, CORS `*`, GET query params or POST JSON body):
+
+| Endpoint | Params |
+| --- | --- |
+| `GET /api` | Endpoint index + engine info (including pack ids) |
+| `GET /api/items` | `category`, `clean`, `laundry`, `detail` |
+| `GET /api/suggest` | `slot`, `dayType`, `weather`, `limit`, `laundry`, `packs`, `detail` |
+| `GET /api/score` | `top`, `bottom`, `layers`, `accessory`, `inner`, `slot`, `dayType`, `weather`, `laundry`, `packs`, `detail` |
+| `GET /api/explain` | Same as `/api/score` |
+| `GET /api/plan` | `weather`, `days`, `start`, `laundry`, `packs`, `detail` |
+
+```bash
+curl "http://127.0.0.1:5180/api/suggest?slot=dress&dayType=formal&weather=cold&limit=2"
+curl "http://127.0.0.1:5180/api/suggest?slot=dress&dayType=formal&weather=cold&packs=smart"
+curl -X POST http://127.0.0.1:5180/api/score \
+  -H 'content-type: application/json' \
+  -d '{"top":"04","bottom":"15","layers":["18"],"accessory":"16","slot":"dress","dayType":"formal","weather":"cold"}'
+```
+
+Errors return `{"error": "...", "details": [...]}` with status 400 (validation), 405 (method) or 500. Full references: [docs/cli.md](docs/cli.md), [docs/mcp.md](docs/mcp.md), and the portable agent skill at [skills/wardrobed/SKILL.md](skills/wardrobed/SKILL.md).
+
 ## Optional AI (bring your own key)
 
 No key is required for anything in the demo. If you add one in **Rules & settings → AI**:
@@ -97,7 +206,8 @@ Supported providers: OpenAI, OpenRouter, Anthropic, or any OpenAI-compatible `/c
 - **liquid-glass** (vendored, MIT) for the glass weather pill and mobile nav
 - **PWA** — manifest, icons and a minimal production service worker
 - **PIL + numpy + scipy** scripts for the procedural wardrobe, worn sprites and WebP optimisation
-- **esbuild**-bundled Node check scripts for the engine and weather client
+- **esbuild**-bundled engine (`dist-engine/wardrobed-engine.mjs`) and Node check scripts for the engine and weather client
+- **@modelcontextprotocol/sdk + zod** for the MCP server; Vercel serverless functions for the HTTP API
 
 ## Project structure
 
@@ -123,14 +233,33 @@ src/
     wardrobe-opt/         optimised WebP flat-lays used by the app
     worn/                 worn-on-mannequin PNG sources
     worn-opt/             optimised WebP worn sprites (full + compact)
+bin/
+  wardrobed.mjs           CLI entry (items, suggest, score, explain, plan, mcp, help)
+lib/
+  core.mjs                shared validation, pack resolution, serialisation, operations
+  format.mjs              human-readable CLI renderers + help
+  http.mjs                CORS + request parsing + API handler wrapper
+mcp/
+  server.mjs              MCP stdio server (5 read-only tools)
+api/
+  index.js, items.js, suggest.js, score.js, explain.js, plan.js
+                          Vercel serverless HTTP API
+skills/
+  wardrobed/SKILL.md      portable agent skill
 scripts/
+  build-engine.mjs        bundles the engine → dist-engine/wardrobed-engine.mjs
   make_demo_wardrobe.py   draws the 18 flat-lays + contact sheet
   make_worn_sprites.py    projects flat-lays onto the mannequin + variants
   optimize_images.py      PNG → WebP (wardrobe, worn, compact)
   validate_items.mjs      demo wardrobe data checks
   engine-check.mjs        engine, constraint packs, presets, learning, storage checks
   weather-check.mjs       weather client unit checks + live Open-Meteo checks
+  cli-check.mjs           CLI end-to-end checks
+  mcp-check.mjs           MCP stdio smoke test
+  api-check.mjs           HTTP API handler checks
 docs/
+  cli.md                  CLI reference
+  mcp.md                  MCP server + HTTP API reference
   screenshots/            app screenshots
   demo-wardrobe-sheet.png flat-lay contact sheet
   worn-contact-sheet.png  worn sprite contact sheet
@@ -139,10 +268,12 @@ docs/
 ## Getting started
 
 ```bash
-npm install
-npm run dev        # http://127.0.0.1:5180
-npm run build      # tsc --noEmit && vite build
-npm run preview    # serve the production build
+npm install            # also builds dist-engine/wardrobed-engine.mjs via postinstall
+npm run dev            # http://127.0.0.1:5180
+npm run build          # build engine bundle + tsc --noEmit && vite build
+npm run preview        # serve the production build
+npm run cli -- help    # CLI
+npm run mcp            # MCP server over stdio
 ```
 
 ### Checks
@@ -152,6 +283,10 @@ npm run check          # items + engine + weather
 npm run check:items    # validates the 18-item demo wardrobe
 npm run check:engine   # 144 engine / constraint-pack / preset / learning / storage checks
 npm run check:weather  # weather client checks (includes live Open-Meteo calls)
+npm run check:cli      # 63 CLI end-to-end checks (items, suggest, score, explain, plan, packs, errors)
+npm run check:mcp      # 25 MCP stdio checks (initialize, tools/list, every tool, packs, validation)
+npm run check:api      # 36 HTTP API handler checks (payloads, CORS, packs, validation, errors)
+npm run check:surface  # cli + mcp + api
 ```
 
 ### Regenerating the demo art
@@ -165,7 +300,7 @@ python3 scripts/optimize_images.py        # WebP outputs → src/assets/wardrobe
 
 ## Deploying
 
-The repo is a static Vite build and deploys to Vercel as-is (`vercel.json` sets the framework, build command and output directory):
+The repo is a Vite build plus Vercel serverless functions under `api/`, and deploys to Vercel as-is (`vercel.json` sets the framework, build command and output directory; `npm run build` runs `scripts/build-engine.mjs` before Vite so the API functions bundle the engine):
 
 ```bash
 vercel --prod
