@@ -3,6 +3,7 @@ import {
   CalendarDays,
   Check,
   CircleAlert,
+  Luggage,
   Pencil,
   RefreshCw,
   RotateCcw,
@@ -74,6 +75,7 @@ export function WeekView({
   learning,
   onLearn,
   toast,
+  onOpenTravel,
 }: {
   items: Item[];
   laundry: string[];
@@ -92,6 +94,7 @@ export function WeekView({
   learning?: LearningProfile;
   onLearn: (event: LearningEvent) => void;
   toast: (message: string) => void;
+  onOpenTravel: () => void;
 }) {
   const dressPack = rules.dressPack;
   const [planSeed, setPlanSeed] = useState(0);
@@ -252,6 +255,9 @@ export function WeekView({
           </div>
         </div>
         <div className="view-header__aside view-header__aside--row">
+          <button type="button" className="btn btn--secondary" onClick={onOpenTravel}>
+            <Luggage size={16} aria-hidden /> Travel capsule
+          </button>
           <button type="button" className="btn btn--primary" onClick={autoPlan}>
             <WandSparkles size={17} aria-hidden /> Plan my week
           </button>

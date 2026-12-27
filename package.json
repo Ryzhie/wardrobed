@@ -14,7 +14,7 @@
     "preview": "vite preview --host 127.0.0.1 --port 5180 --strictPort",
     "cli": "node bin/wardrobed.mjs",
     "mcp": "node mcp/server.mjs",
-    "check": "node scripts/validate_items.mjs && node scripts/engine-check.mjs && node scripts/weather-check.mjs && node scripts/gap-check.mjs",
+    "check": "node scripts/validate_items.mjs && node scripts/engine-check.mjs && node scripts/weather-check.mjs && node scripts/gap-check.mjs && node scripts/packing-check.mjs",
     "check:items": "node scripts/validate_items.mjs",
     "check:engine": "node scripts/engine-check.mjs",
     "check:weather": "node scripts/weather-check.mjs",
@@ -22,6 +22,7 @@
     "check:mcp": "node scripts/mcp-check.mjs",
     "check:api": "node scripts/api-check.mjs",
     "check:gaps": "node scripts/gap-check.mjs",
+    "check:packing": "node scripts/packing-check.mjs",
     "check:surface": "node scripts/cli-check.mjs && node scripts/mcp-check.mjs && node scripts/api-check.mjs"
   },
   "dependencies": {

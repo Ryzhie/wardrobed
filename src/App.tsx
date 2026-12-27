@@ -5,6 +5,7 @@ import {
   Check,
   CloudSun,
   Lightbulb,
+  Luggage,
   Settings2,
   Shirt,
   ShoppingBag,
@@ -28,6 +29,7 @@ import type {
   Plan,
   Preset,
   RuleId,
+  TripSettings,
   WeatherMode,
   WishlistItem,
 } from "./types";
@@ -53,6 +55,7 @@ import {
   presetToOutfit,
 } from "./lib/outfits";
 import { defaultPacks, resolveRules, setPackSchedule, togglePackRule, updatePack } from "./lib/packs";
+import { defaultTripSettings, normalizeTripSettings, type TripPlan } from "./lib/packing";
 import { analyzeGaps, defaultWishlistName, wishlistItemToItem, type WishlistDraft } from "./lib/gaps";
 import { loadState, saveState } from "./lib/storage";
 import { applyLearningEvent, learningEventFromOutfit } from "./lib/learning";
@@ -67,6 +70,7 @@ import { AddItemModal } from "./components/AddItemModal";
 import { LaundryDrawer } from "./components/LaundryDrawer";
 import { PresetsDrawer } from "./components/PresetsDrawer";
 import { WishlistDrawer } from "./components/WishlistDrawer";
+import { TravelPlanner } from "./components/TravelPlanner";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { ItemImage } from "./components/ItemImage";
 import { GlassSurface } from "./components/GlassSurface";
@@ -103,12 +107,6 @@ function useIsMobileNav() {
   return isMobile;
 }
 
-function rotationLabel(dressPack: "uniform" | "smart" | null): string {
-  if (dressPack === "uniform") return "Home + school rotation";
-  if (dressPack === "smart") return "Home + smart casual rotation";
-  return "Home + out rotation";
-}
-
 function dailySlotsLabel(dressPack: "uniform" | "smart" | null): string {
   if (dressPack === "uniform") return "Two looks a day: home + school/out";
   if (dressPack === "smart") return "Two looks a day: home + smart casual/out";
@@ -134,6 +132,7 @@ export default function App() {
   const [presetRequest, setPresetRequest] = useState<TodayRequest | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [wishlistOpen, setWishlistOpen] = useState(false);
+  const [travelOpen, setTravelOpen] = useState(false);
   const [wishlistDraft, setWishlistDraft] = useState<WishlistDraft | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [wardrobePreset, setWardrobePreset] = useState<WardrobePreset | undefined>(undefined);
@@ -197,6 +196,9 @@ export default function App() {
     [tab, items, state.laundry, state.worn, outfitWeather, today.isoDate, state.learning, rules],
   );
   const wishlist = state.wishlist ?? [];
+  const tripSettings = state.trips?.lastTrip ?? defaultTripSettings();
+  const tripChecklist = state.trips?.checklist ?? {};
+  const tripPackedCount = Object.values(tripChecklist).filter(Boolean).length;
   const v2 = useMemo(() => deriveV2(items), [items]);
   const v2Physical = v2.physicalPieces;
   const v2Ties = v2.tiesSplit;
@@ -605,6 +607,50 @@ export default function App() {
     setTab("wardrobe");
   }
 
+  function setTripSettings(next: TripSettings) {
+    setState((prev) => ({
+      ...prev,
+      trips: { lastTrip: normalizeTripSettings(next), checklist: prev.trips?.checklist ?? {} },
+    }));
+  }
+
+  function setTripChecklist(next: Record<string, boolean>) {
+    setState((prev) => ({
+      ...prev,
+      trips: { lastTrip: prev.trips?.lastTrip ?? defaultTripSettings(), checklist: next },
+    }));
+  }
+
+  function saveTripToWeek(plan: TripPlan) {
+    const nextPlan: Plan = { ...state.plan };
+    let saved = 0;
+    plan.days.forEach((tripDay, index) => {
+      const day = days[index];
+      if (!day) return;
+      const slots = getSlotsForDay(day.type);
+      const preferred = slots.filter((slot) => slot !== "home");
+      const dayPlan: DayPlan = { ...(nextPlan[day.key] ?? {}) };
+      const looks = tripDay.looks
+        .filter((look): look is typeof look & { outfit: Outfit } => Boolean(look.outfit))
+        .sort((a, b) => (a.outfit.slot === "dress" ? 0 : 1) - (b.outfit.slot === "dress" ? 0 : 1));
+      for (const look of looks) {
+        let target: OutfitSlot | undefined = preferred.find((slot) => slot === look.outfit.slot && !dayPlan[slot]);
+        if (!target) target = preferred.find((slot) => !dayPlan[slot]);
+        if (!target) target = slots.find((slot) => !dayPlan[slot]);
+        if (!target) continue;
+        dayPlan[target] = look.outfit;
+        saved++;
+      }
+      if (Object.keys(dayPlan).length > 0) nextPlan[day.key] = dayPlan;
+    });
+    if (saved === 0) {
+      showToast("No trip looks to save yet. Plan a trip first.");
+      return;
+    }
+    setState((prev) => ({ ...prev, plan: nextPlan }));
+    showToast(`Saved ${saved} trip look${saved === 1 ? "" : "s"} to your week.`);
+  }
+
   function handleInsightsAction(action: string) {
     if (action === "open-laundry") setLaundryOpen(true);
     else if (action === "filter-casual") openWardrobePreset({ dress: "casual", nonce: Date.now() });
@@ -676,11 +722,6 @@ export default function App() {
             <p className="brand__name">Wardrobed</p>
             <p className="brand__tag">Your wardrobe, edited.</p>
           </div>
-        </div>
-
-        <div className="sidebar__school">
-          <Sparkles size={15} aria-hidden />
-          <span>{rotationLabel(rules.dressPack)}</span>
         </div>
 
         <nav className="nav" aria-label="Main navigation">
@@ -780,6 +821,23 @@ export default function App() {
           </button>
         </section>
 
+        <section className="sidebar-card travel-card">
+          <div className="sidebar-card__head">
+            <span className="sidebar-card__title">
+              <Luggage size={15} aria-hidden /> Travel capsule
+            </span>
+            <span className={`count-badge ${tripPackedCount > 0 ? "is-active" : ""}`}>{tripPackedCount}</span>
+          </div>
+          <p className="laundry-card__empty">
+            {tripPackedCount > 0
+              ? `${tripPackedCount} piece${tripPackedCount === 1 ? "" : "s"} packed for ${tripSettings.name || "your trip"}.`
+              : "Pack light: day-by-day looks, checklist and re-wear plan."}
+          </p>
+          <button type="button" className="btn btn--secondary btn--sm btn--full" onClick={() => setTravelOpen(true)}>
+            Open planner
+          </button>
+        </section>
+
         <section className="sidebar-card weather-card">
           <div className="sidebar-card__head">
             <span className="sidebar-card__title">
@@ -852,7 +910,7 @@ export default function App() {
           </span>
           <div>
             <p className="brand__name">Wardrobed</p>
-            <p className="brand__tag">{rotationLabel(rules.dressPack)}</p>
+            <p className="brand__tag">Your wardrobe, edited.</p>
           </div>
         </div>
         <div className="mobile-topbar__actions">
@@ -957,6 +1015,7 @@ export default function App() {
               learning={state.learning}
               onLearn={learn}
               toast={showToast}
+              onOpenTravel={() => setTravelOpen(true)}
             />
           )}
 
@@ -1023,6 +1082,24 @@ export default function App() {
           })}
         </nav>
       )}
+
+      <TravelPlanner
+        open={travelOpen}
+        items={items}
+        laundry={state.laundry}
+        worn={state.worn}
+        today={today}
+        learning={state.learning}
+        rules={rules}
+        trip={tripSettings}
+        checklist={tripChecklist}
+        onTripChange={setTripSettings}
+        onChecklistChange={setTripChecklist}
+        onSaveToWeek={saveTripToWeek}
+        onOpenItem={openItem}
+        onClose={() => setTravelOpen(false)}
+        toast={showToast}
+      />
 
       {selectedItem && (
         <ItemModal

@@ -291,6 +291,28 @@ export type HistoryEntry = {
   outfit: Outfit;
 };
 
+/** How dressed-up a trip is: casual days, smart days, a mix, or formal evenings. */
+export type TripOccasion = "casual" | "smart" | "mixed" | "formal";
+
+/** How much room the trip has: personal item, carry-on, checked bag or no limit. */
+export type LuggageSize = "personal" | "carry-on" | "checked" | "unlimited";
+
+/** The persisted trip setup for the travel capsule planner. */
+export type TripSettings = {
+  name: string;
+  days: number;
+  weather: WeatherMode;
+  occasions: TripOccasion;
+  luggage: LuggageSize;
+  rewear: boolean;
+};
+
+/** Saved travel planner state: the last trip setup and its packed checklist. */
+export type TripsState = {
+  lastTrip: TripSettings;
+  checklist: Record<string, boolean>;
+};
+
 /** A hypothetical piece saved in the wishlist sandbox (not yet owned). */
 export type WishlistItem = {
   id: string;
@@ -324,6 +346,8 @@ export type PersistedState = {
   packs?: ConstraintPack[];
   /** Hypothetical pieces saved in the wishlist sandbox. */
   wishlist?: WishlistItem[];
+  /** Travel capsule planner: last trip setup and packing checklist. */
+  trips?: TripsState;
 };
 
 export type DayInfo = {

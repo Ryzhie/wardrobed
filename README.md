@@ -1,6 +1,6 @@
 # Wardrobed — public demo
 
-**An outfit studio that shows its work.** A clean wardrobe, a deterministic stylist with visible rules, toggleable constraint packs, laundry tracking, weekly planning and a gap analyzer + wishlist sandbox — running entirely in the browser with zero setup and no account.
+**An outfit studio that shows its work.** A clean wardrobe, a deterministic stylist with visible rules, toggleable constraint packs, laundry tracking, weekly planning, a travel capsule planner and a gap analyzer + wishlist sandbox — running entirely in the browser with zero setup and no account.
 
 [**Live demo → wardrobed-demo.vercel.app**](https://wardrobed-demo.vercel.app)
 
@@ -14,9 +14,10 @@ Wardrobed is a personal wardrobe app rebuilt as a **public, data-free demo**. Ev
 - **Constraint packs** — School uniform, Smart casual and Casual. Each pack owns a set of rules; toggle a whole pack or a single rule and the stylist adapts immediately.
 - **Deterministic stylist** — colour theory, silhouette/fabric affinity, weather fit, freshness and rotation scoring. No LLM in the loop, no network call, same inputs → same picks.
 - **Pretrained priors** — a brand-new visitor gets good looks straight away from a small learning profile; your own picks, edits, shuffles and wears gradually take over.
+- **Travel capsule planner** — a deterministic packing planner for 1–14 day trips: day-by-day looks, a packing checklist with persisted ticks, a re-wear plan, a suitcase summary and weather/warning notes. It follows the active constraint packs: the dress slot uses School uniform rules, becomes Smart casual when uniform is off, or disappears when both dress packs are off.
 - **Gap analyzer + wishlist sandbox** — "What to add next" ranks missing pieces by the exact number of new outfits they unlock, "Orphan pieces" styles barely-worn pieces, and the wishlist sandbox lets you try a hypothetical piece, save it and convert it into a real wardrobe item. Deterministic, local and AI-free.
 - **Optional BYOK AI** — bring your own OpenAI / OpenRouter / Anthropic / OpenAI-compatible key for garment auto-tagging and outfit captions. The key lives in `localStorage` only and requests go straight from your browser to the provider.
-- **Local-first** — wardrobe edits, wishlist, laundry, plan, learning and AI settings are saved in `localStorage`. There is no backend.
+- **Local-first** — wardrobe edits, wishlist, laundry, plan, learning, trip setup and packing checklist and AI settings are saved in `localStorage`. There is no backend.
 
 ## Screenshots
 
@@ -56,13 +57,36 @@ Wardrobed is a personal wardrobe app rebuilt as a **public, data-free demo**. Ev
 | --- | --- |
 | ![Mobile wishlist result](docs/screenshots/mobile-wishlist-result.jpg) | ![Mobile orphan pieces](docs/screenshots/mobile-orphans.jpg) |
 
+| Travel capsule planner | Day-by-day looks |
+| --- | --- |
+| ![Travel capsule planner](docs/screenshots/travel-planner.jpg) | ![Travel planner day cards](docs/screenshots/travel-planner-days.jpg) |
+
+| Packing checklist | Re-wear plan + suitcase summary |
+| --- | --- |
+| ![Travel packing checklist](docs/screenshots/travel-planner-packing.jpg) | ![Travel suitcase summary](docs/screenshots/travel-planner-suitcase.jpg) |
+
+| Week header entry point | Mobile travel planner |
+| --- | --- |
+| ![Week header Travel capsule button](docs/screenshots/week-travel-button.jpg) | ![Mobile travel planner](docs/screenshots/mobile-travel-planner.jpg) |
+
+| Mobile packing checklist | Mobile suitcase summary |
+| --- | --- |
+| ![Mobile travel packing checklist](docs/screenshots/mobile-travel-planner-packing.jpg) | ![Mobile travel suitcase summary](docs/screenshots/mobile-travel-planner-suitcase.jpg) |
+
+| Mobile Week entry point |
+| --- |
+| ![Mobile Week Travel capsule button](docs/screenshots/mobile-week-travel-button.jpg) |
+
 ## Features
 
 ### Today
 Two looks a day — **home** plus a second slot that depends on the active dress-code pack: **At school** (School uniform), **Smart casual** (Smart casual), or **Out & about** on weekends. Each look card shows the mannequin, score, five-check scorecard (colour, style, weather, freshness, layers), palette and a plain-English "Why this works" breakdown. Shuffle, edit, style, save to week, save as preset, log a wear or send to laundry.
 
 ### Week
-Plan the week ahead in one tap. The planner rotates pieces, avoids repeating the same look, respects the weekday schedule and only uses clean items. Re-plan or shuffle individual slots, or open the editor to pick your own.
+Plan the week ahead in one tap. The planner rotates pieces, avoids repeating the same look, respects the weekday schedule and only uses clean items. Re-plan or shuffle individual slots, or open the editor to pick your own. The **Travel capsule** button in the header opens the packing planner.
+
+### Travel capsule
+A deterministic packing planner for 1–14 day trips: pick a trip name, days, weather (Cold / Mild / Warm), occasions (Casual / Smart / Mixed / Formal), luggage size (Personal item 8 pieces / Carry-on 14 / Checked bag 22 / Unlimited) and whether pieces can be re-worn. It builds day-by-day looks on the mannequin (one look a day for casual/smart, a day look plus an evening look for mixed/formal), each scored by the same engine with its five-check scorecard and reasons, then a packing checklist with persisted ticks and a “why it earns its place” line per piece, a re-wear plan with day chips, a suitcase summary with category targets and a fits/tight/over verdict, and weather-fit notes plus warnings (cold with no warm layer, not enough clean tops or bottoms for the trip length, formal without a tie, over the luggage limit, no dress-code pack active). The planner is pack-aware: with **School uniform** on, dress-slot looks follow the uniform rules (ties on formal evenings); with uniform off and **Smart casual** on, the dress slot becomes smart casual with no ties; with both dress packs off, the dress slot disappears and the planner says so. **Copy checklist** copies a plain-text checklist, **Save to week** drops the trip looks into the next seven days, and **Reset** returns to the default 5-day carry-on. Open it from the sidebar “Travel capsule” card or the **Travel capsule** button in the Week header.
 
 ### Wardrobe
 Search, filter by category, dress-code pool or use type, favourite pieces, toggle laundry, and open any piece for its full spec sheet (uniform roles, contexts, warmth, condition, combo count). Add new pieces with a photo: the app removes a plain background and detects the colour family in the browser — no API key needed.
@@ -111,6 +135,20 @@ Insights opens with **What to add next** — a deterministic gap analyzer that s
 **Wishlist sandbox** ("Try a piece before you buy") is a drawer reachable from Insights and the sidebar. Pick category, type, colour, warmth 1–5 and Home/Out/At school contexts (or start from a quick pick or a gap candidate) to see the live +N new outfits, the gaps it fills (missing archetype, orphan rescue, bottleneck relief, unblocked pool) and example looks. Save pieces to the wishlist (`PersistedState.wishlist`, normalised on load), remove them, or convert them into real wardrobe items with one tap. Everything is local, deterministic and AI-free.
 
 The ROI maths is exact: adding an item can only create outfits that contain it, so the analyzer enumerates only the combinations involving the candidate using the engine's own pool rules and `outfitIsValid`, including multi-role pieces (a jumper top also works as a layer). `analyzeGaps` runs in ~10–16 ms cold and ~2–3 ms warm; `simulateWishlistItem` in ~1–4 ms. See `docs/gaps.md` for the full method, sample output, limits and test notes.
+
+## Travel capsule and packing planner
+
+The travel planner (`src/lib/packing.ts`, `src/components/TravelPlanner.tsx`) turns a trip into a deterministic capsule from your clean wardrobe — no AI, no network calls. `planTrip({ items, laundry, worn, todayIso, learning, rules, trip })` takes a trip of 1–14 days with a weather mode (or a per-day array), an occasion (`casual` = one out/weekend look a day, `smart` = one dress-slot look a day, `mixed` = casual day look + smart evening look, `formal` = casual day look + formal evening look), a luggage size, a re-wear toggle and the active `RuleSet` from `resolveRules(state.packs)`.
+
+The planner calls the existing engine once per unique `slot|dayType|weather` pool (passing `rules` into `generateOutfits`), then picks looks chronologically with a capsule-aware selection score on top of the engine score: reusing an already-packed piece earns a bonus (strongest for a personal item), tops are soft-capped at 2 wears and bottoms at 3, re-wear off blocks top/bottom repeats, going over the luggage capacity costs a large penalty, and cold days prefer warm layers. Every chosen look is passed through `withReasons(..., rules)`, so it carries the engine's real score, five-check scorecard and reasons.
+
+Pack awareness follows the public app's slot logic: with **School uniform** on, the `dress` slot uses uniform rules (formal evenings need a tie while **Ties on formal days** is on); with uniform off and **Smart casual** on, the `dress` slot becomes smart casual (smart-casual tops, bottoms and layers, no ties); with both dress packs off, the `dress` slot disappears — smart/mixed/formal dress-slot looks are left unplanned with a `no-dress-pack` warning, while casual day looks still plan. The setup hint and dress-pack chip follow the same rules.
+
+The result is a `TripPlan` with day-by-day looks (one or two per day), a packing list of unique items with quantity, category and a generated "why it earns its place" line, a re-wear plan (which pieces repeat on which days), a suitcase summary (counts by category, total pieces, capacity, category targets and a fits / tight / over verdict), weather-fit notes and warnings (`missing-look`, `no-dress-pack`, `formal-needs-tie`, `cold-no-warm-layer`, `not-enough-bottoms`, `not-enough-tops`, `luggage-over`). The last trip setup and the packing checklist are saved in `PersistedState.trips` (normalised on load; default none).
+
+In the UI, the "Travel capsule" modal opens from the sidebar card or the Week header button. It shows the trip setup (with the active dress-pack chip), summary chips, warnings and weather fit, day cards with compact mannequin previews, score pills, five-check dots and a reason, the packing checklist with persisted checkboxes, the re-wear plan with day chips, and the suitcase summary. **Copy checklist** copies a plain-text checklist (`[x]` / `[ ]` ticks, re-wear plan, warnings), **Save to week** maps the trip looks onto the next seven days, and **Reset** restores the default 5-day mild mixed carry-on trip and clears the checklist. On mobile the modal is a full-height sheet with 44px targets and zero horizontal overflow at 414×896 and 390×844; the bottom nav and topbar are unchanged.
+
+`planTrip` runs in ~15 ms for a 14-day mixed cold trip (28 looks), ~4 ms for 5 days mixed mild and ~1 ms for 3 days warm casual on the 18-piece demo wardrobe. See `docs/packing.md` for the full method, luggage targets, warning codes, persistence shape and test notes.
 
 ## CLI, MCP and HTTP API
 
@@ -259,7 +297,8 @@ src/
     imageTools.ts         resize, heuristic background removal, colour extraction
     weather.ts            Open-Meteo client + weather mode mapping
     gaps.ts               gap analyzer, orphan rescue, wishlist simulation + archetypes
-  components/             Today, Week, Wardrobe, Insights, Editor, WishlistDrawer, OutfitPreview, drawers, modals
+    packing.ts            travel capsule planner: trip plans, packing list, re-wear, luggage verdict
+  components/             Today, Week, Wardrobe, Insights, Editor, TravelPlanner, WishlistDrawer, OutfitPreview, drawers, modals
   assets/
     wardrobe/             procedural flat-lay PNG sources
     wardrobe-opt/         optimised WebP flat-lays used by the app
@@ -287,6 +326,7 @@ scripts/
   engine-check.mjs        engine, constraint packs, presets, learning, storage checks
   weather-check.mjs       weather client unit checks + live Open-Meteo checks
   gap-check.mjs           gap analyzer, orphan, bottleneck, wishlist checks
+  packing-check.mjs       travel capsule planner checks (pack-aware, scoring, storage, perf)
   cli-check.mjs           CLI end-to-end checks
   mcp-check.mjs           MCP stdio smoke test
   api-check.mjs           HTTP API handler checks
@@ -294,6 +334,7 @@ docs/
   cli.md                  CLI reference
   mcp.md                  MCP server + HTTP API reference
   gaps.md                 gap analyzer + wishlist sandbox notes
+  packing.md              travel capsule planner notes
   screenshots/            app screenshots
   demo-wardrobe-sheet.png flat-lay contact sheet
   worn-contact-sheet.png  worn sprite contact sheet
@@ -313,11 +354,12 @@ npm run mcp            # MCP server over stdio
 ### Checks
 
 ```bash
-npm run check          # items + engine + weather + gaps
+npm run check          # items + engine + weather + gaps + packing
 npm run check:items    # validates the 18-item demo wardrobe
 npm run check:engine   # 144 engine / constraint-pack / preset / learning / storage checks
 npm run check:weather  # weather client checks (includes live Open-Meteo calls)
 npm run check:gaps     # 136 gap analyzer / orphan / bottleneck / wishlist checks
+npm run check:packing  # 229 travel capsule planner checks (pack-aware, scoring, storage, perf)
 npm run check:cli      # 63 CLI end-to-end checks (items, suggest, score, explain, plan, packs, errors)
 npm run check:mcp      # 25 MCP stdio checks (initialize, tools/list, every tool, packs, validation)
 npm run check:api      # 36 HTTP API handler checks (payloads, CORS, packs, validation, errors)

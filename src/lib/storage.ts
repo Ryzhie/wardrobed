@@ -13,6 +13,7 @@ import type {
 } from "../types";
 import { emptyLearningProfile, normalizeLearningProfile } from "./learning";
 import { normalizePacks } from "./packs";
+import { normalizeTrips } from "./packing";
 import { pretrainedLearning, starterPresets } from "./priors";
 
 const STORAGE_KEY = "wardrobed-state-v1";
@@ -149,6 +150,7 @@ export function defaultState(weather: WeatherMode = "cold"): PersistedState {
     presets: starterPresets(),
     packs: normalizePacks(undefined),
     wishlist: [],
+    trips: undefined,
   };
 }
 
@@ -179,6 +181,7 @@ export function loadState(fallbackWeather: WeatherMode = "cold"): PersistedState
       presets: Array.isArray(parsed.presets) ? normalizePresets(parsed.presets) : starterPresets(),
       packs: normalizePacks(parsed.packs),
       wishlist: normalizeWishlist(parsed.wishlist),
+      trips: normalizeTrips(parsed.trips),
     };
   } catch {
     return defaultState(fallbackWeather);
@@ -201,4 +204,4 @@ export function clearStoredState(): void {
   }
 }
 
-export { emptyLearningProfile };
+export { emptyLearningProfile, normalizeTrips };
