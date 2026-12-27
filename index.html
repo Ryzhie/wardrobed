@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f0efec" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Wardrobed" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="/vendor/liquid-glass/glass.css" />
+    <meta
+      name="description"
+      content="Wardrobed — an open-source outfit studio demo. A procedural 18-piece wardrobe, toggleable constraint packs (School uniform, Smart casual, Casual), a deterministic stylist with pretrained priors, laundry tracking and weekly planning. Optional bring-your-own-key AI."
+    />
+    <title>Wardrobed — your wardrobe, edited</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+    <!-- liquid-glass-js (vendored, MIT): loaded after the app bundle; the
+         React wrapper defers to browser idle before using it. -->
+    <script defer src="/vendor/liquid-glass/html2canvas.min.js"></script>
+    <script defer src="/vendor/liquid-glass/container.js"></script>
+    <script defer src="/vendor/liquid-glass/button.js"></script>
+  </body>
+</html>

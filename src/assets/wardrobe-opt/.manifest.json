@@ -1,0 +1,128 @@
+{
+  "01-white-tee.webp": {
+    "hash": "a56790f276cb05f3a53da563167e8ee55a4f5566",
+    "maxSide": 900,
+    "method": 6,
+    "quality": 82,
+    "src": "src/assets/wardrobe/01-white-tee.png"
+  },
+  "02-grey-tee.webp": {
+    "hash": "727ca4623334a842891fdd44b7e2abcde9f337f0",
+    "maxSide": 900,
+    "method": 6,
+    "quality": 82,
+    "src": "src/assets/wardrobe/02-grey-tee.png"
+  },
+  "03-black-tee.webp": {
+    "hash": "808ea83bd566958b26acce91bb8620497055a8d1",
+    "maxSide": 900,
+    "method": 6,
+    "quality": 82,
+    "src": "src/assets/wardrobe/03-black-tee.png"
+  },
+  "04-white-shirt.webp": {
+    "hash": "6601ec60cc796c3ee4454942a4ddad33b7e72034",
+    "maxSide": 900,
+    "method": 6,
+    "quality": 82,
+    "src": "src/assets/wardrobe/04-white-shirt.png"
+  },
+  "05-blue-shirt.webp": {
+    "hash": "8f57f1d03d3b32f19ca8fe58045e574d92d8e54b",
+    "maxSide": 900,
+    "method": 6,
+    "quality": 82,
+    "src": "src/assets/wardrobe/05-blue-shirt.png"
+  },
+  "06-navy-jumper.webp": {
+    "hash": "0d8064bc035d37aeda2058eba77ca83c512c3eb9",
+    "maxSide": 900,
+    "method": 6,
+    "quality": 82,
+    "src": "src/assets/wardrobe/06-navy-jumper.png"
+  },
+  "07-grey-hoodie.webp": {
+    "hash": "087b61e33fe46a17df332ca1696aa22c34cfc331",
+    "maxSide": 900,
+    "method": 6,
+    "quality": 82,
+    "src": "src/assets/wardrobe/07-grey-hoodie.png"
+  },
+  "08-black-jacket.webp": {
+    "hash": "3dced96b6120fe14196e941f3989d3068ad02878",
+    "maxSide": 900,
+    "method": 6,
+    "quality": 82,
+    "src": "src/assets/wardrobe/08-black-jacket.png"
+  },
+  "09-olive-jacket.webp": {
+    "hash": "7eccc069baadd8ad48a3776f28dd91439122dcdf",
+    "maxSide": 900,
+    "method": 6,
+    "quality": 82,
+    "src": "src/assets/wardrobe/09-olive-jacket.png"
+  },
+  "10-blue-jeans.webp": {
+    "hash": "bb3d035344c5d1ca926d52f8c12f18d0ab53bf32",
+    "maxSide": 900,
+    "method": 6,
+    "quality": 82,
+    "src": "src/assets/wardrobe/10-blue-jeans.png"
+  },
+  "11-black-jeans.webp": {
+    "hash": "344bf2c48cf2f1cbd34850c20451d680828714a3",
+    "maxSide": 900,
+    "method": 6,
+    "quality": 82,
+    "src": "src/assets/wardrobe/11-black-jeans.png"
+  },
+  "12-grey-joggers.webp": {
+    "hash": "377a2332946966628143326f6fd0eecb101597c7",
+    "maxSide": 900,
+    "method": 6,
+    "quality": 82,
+    "src": "src/assets/wardrobe/12-grey-joggers.png"
+  },
+  "13-beige-chinos.webp": {
+    "hash": "ea5b4c9cb810200113377ce8567704b039665a8e",
+    "maxSide": 900,
+    "method": 6,
+    "quality": 82,
+    "src": "src/assets/wardrobe/13-beige-chinos.png"
+  },
+  "14-black-shorts.webp": {
+    "hash": "b9044f252b8d9a9739d30f9bb26f089870bf0628",
+    "maxSide": 900,
+    "method": 6,
+    "quality": 82,
+    "src": "src/assets/wardrobe/14-black-shorts.png"
+  },
+  "15-navy-trousers.webp": {
+    "hash": "6bf0c6198cdf4947b087844c7a9628ee8afc70fe",
+    "maxSide": 900,
+    "method": 6,
+    "quality": 82,
+    "src": "src/assets/wardrobe/15-navy-trousers.png"
+  },
+  "16-navy-tie.webp": {
+    "hash": "35ad9a41bfb5b4b582afd1e2f0a1d6816936576f",
+    "maxSide": 900,
+    "method": 6,
+    "quality": 82,
+    "src": "src/assets/wardrobe/16-navy-tie.png"
+  },
+  "17-burgundy-tie.webp": {
+    "hash": "85d93b3177024d6d232c6bf5fd08b4ae27a4a1b2",
+    "maxSide": 900,
+    "method": 6,
+    "quality": 82,
+    "src": "src/assets/wardrobe/17-burgundy-tie.png"
+  },
+  "18-navy-puffer.webp": {
+    "hash": "4588e9d4d770cfa361f4c02e38b1f34ac699a6d4",
+    "maxSide": 900,
+    "method": 6,
+    "quality": 82,
+    "src": "src/assets/wardrobe/18-navy-puffer.png"
+  }
+}

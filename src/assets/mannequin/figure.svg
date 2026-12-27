@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 750" preserveAspectRatio="xMidYMid meet">
+  <defs>
+    <linearGradient id="body" x1="0.08" y1="0" x2="0.96" y2="0.25">
+      <stop offset="0" stop-color="#f1e8d9"/>
+      <stop offset="0.42" stop-color="#e3d6c1"/>
+      <stop offset="0.78" stop-color="#cfbfa5"/>
+      <stop offset="1" stop-color="#b8a588"/>
+    </linearGradient>
+    <radialGradient id="cap" cx="0.34" cy="0.28" r="0.85">
+      <stop offset="0" stop-color="#c48e5f"/>
+      <stop offset="0.55" stop-color="#8e5c38"/>
+      <stop offset="1" stop-color="#5c381f"/>
+    </radialGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0.45" stop-color="rgba(84,62,36,0)"/>
+      <stop offset="1" stop-color="rgba(84,62,36,0.2)"/>
+    </linearGradient>
+    <filter id="blur" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+    <filter id="blur3" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+    <clipPath id="clip">
+      <path d="M280 104 C262 110 232 122 214 140 C222 190 230 250 244 318 C232 356 224 392 226 428 C228 470 224 520 230 566 C236 610 240 650 250 696 L246 712 C242 722 244 730 256 730 L276 730 C284 730 284 722 280 712 L274 696 C272 650 274 610 278 566 C282 520 288 492 300 470 C312 492 318 520 322 566 C326 610 328 650 326 696 L320 712 C316 722 316 730 324 730 L344 730 C356 730 358 722 354 712 L350 696 C360 650 364 610 370 566 C376 520 372 470 374 428 C376 392 368 356 356 318 C370 250 378 190 386 140 C368 122 338 110 320 104 Z"/>
+    </clipPath>
+  </defs>
+
+  <path d="M150 750 L150 250 A150 150 0 0 1 450 250 L450 750 Z" fill="rgba(255,252,245,0.5)" stroke="rgba(120,100,70,0.16)" stroke-width="1.5"/>
+  <ellipse cx="300" cy="728" rx="128" ry="15" fill="rgba(74,56,34,0.24)" filter="url(#blur)"/>
+  <ellipse cx="300" cy="726" rx="74" ry="7" fill="rgba(60,44,26,0.3)" filter="url(#blur)"/>
+
+  <path d="M226 132 C208 138 196 158 190 194 C183 232 178 266 174 304 C171 334 170 362 172 390 C171 408 174 424 182 432 C190 438 200 432 202 420 C204 408 200 396 198 384 C200 356 202 330 206 302 C211 264 218 232 224 200 C228 180 232 160 236 142 Z" fill="url(#body)"/>
+  <path d="M374 132 C392 138 404 158 410 194 C417 232 422 266 426 304 C429 334 430 362 428 390 C429 408 426 424 418 432 C410 438 400 432 398 420 C396 408 400 396 402 384 C400 356 398 330 394 302 C389 264 382 232 376 200 C372 180 368 160 364 142 Z" fill="url(#body)"/>
+  <path d="M280 104 C262 110 232 122 214 140 C222 190 230 250 244 318 C232 356 224 392 226 428 C228 470 224 520 230 566 C236 610 240 650 250 696 L246 712 C242 722 244 730 256 730 L276 730 C284 730 284 722 280 712 L274 696 C272 650 274 610 278 566 C282 520 288 492 300 470 C312 492 318 520 322 566 C326 610 328 650 326 696 L320 712 C316 722 316 730 324 730 L344 730 C356 730 358 722 354 712 L350 696 C360 650 364 610 370 566 C376 520 372 470 374 428 C376 392 368 356 356 318 C370 250 378 190 386 140 C368 122 338 110 320 104 Z" fill="url(#body)"/>
+
+  <g clip-path="url(#clip)">
+    <rect x="300" y="90" width="300" height="660" fill="url(#shade)"/>
+    <ellipse cx="300" cy="112" rx="30" ry="12" fill="rgba(84,62,36,0.14)" filter="url(#blur3)"/>
+    <ellipse cx="300" cy="500" rx="16" ry="70" fill="rgba(84,62,36,0.12)" filter="url(#blur)"/>
+    <ellipse cx="222" cy="250" rx="10" ry="60" fill="rgba(84,62,36,0.1)" filter="url(#blur)"/>
+    <ellipse cx="378" cy="250" rx="10" ry="60" fill="rgba(84,62,36,0.1)" filter="url(#blur)"/>
+    <g fill="none" stroke="#b3a288" stroke-width="1.4" opacity="0.55">
+      <path d="M300 112 L300 468"/>
+      <path d="M258 128 C272 190 276 250 266 318 C258 360 254 400 258 448"/>
+      <path d="M342 128 C328 190 324 250 334 318 C342 360 346 400 342 448"/>
+      <path d="M244 320 Q300 330 356 320"/>
+      <path d="M228 424 Q300 438 372 424"/>
+      <path d="M238 574 Q258 580 278 574"/>
+      <path d="M362 574 Q342 580 322 574"/>
+      <path d="M282 108 Q300 116 318 108"/>
+    </g>
+  </g>
+
+  <rect x="281" y="74" width="38" height="32" rx="6" fill="#8a5a36"/>
+  <ellipse cx="300" cy="64" rx="20" ry="17" fill="url(#cap)"/>
+  <ellipse cx="293" cy="58" rx="6" ry="4" fill="rgba(255,240,220,0.35)"/>
+</svg>
