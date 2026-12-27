@@ -9,6 +9,7 @@ import {
   Layers,
   Pencil,
   RefreshCw,
+  Share2,
   Shirt,
   ShoppingBasket,
   SlidersHorizontal,
@@ -19,12 +20,14 @@ import {
 import type { AiSettings, DayInfo, DayType, Item, Outfit, OutfitSlot, WeatherMode } from "../types";
 import { DAY_TYPE_SHORT, slotLabel } from "../lib/date";
 import { outfitInner, outfitItems, outfitLayerIds, outfitSummary, outfitTitle } from "../lib/outfits";
+import { buildSharedLook, type SharedLook } from "../lib/share";
 import { aiCaption } from "../lib/ai";
 import { hasAiKey } from "../lib/settings";
 import { itemLabel } from "../data/items";
 import { asV2 } from "./v2";
 import { OutfitCollage } from "./OutfitCollage";
 import { LookMannequin } from "./LookMannequin";
+import { ShareLookModal } from "./ShareLookModal";
 import { garmentVariantFeatures } from "./wornSprites";
 
 function slotTone(slot: OutfitSlot, dayType: DayType): string {
@@ -92,6 +95,7 @@ export function LookCard({
   const [caption, setCaption] = useState<string | null>(null);
   const [captionBusy, setCaptionBusy] = useState(false);
   const [captionError, setCaptionError] = useState<string | null>(null);
+  const [shareLook, setShareLook] = useState<SharedLook | null>(null);
   const outfitId = outfit?.id ?? "";
 
   useEffect(() => {
@@ -99,7 +103,13 @@ export function LookCard({
     setCaption(null);
     setCaptionError(null);
     setCaptionBusy(false);
+    setShareLook(null);
   }, [outfitId]);
+
+  function openShare() {
+    if (!outfit) return;
+    setShareLook(buildSharedLook(outfit, items, { dressPack }));
+  }
 
   async function handleCaption() {
     if (!outfit) return;
@@ -343,6 +353,15 @@ export function LookCard({
                       <Check size={12} aria-hidden /> Pass
                     </span>
                   )}
+                  <button
+                    type="button"
+                    className="check-card__share"
+                    onClick={openShare}
+                    aria-label="Share this scorecard"
+                    title="Share this scorecard"
+                  >
+                    <Share2 size={13} aria-hidden /> <span>Share</span>
+                  </button>
                 </span>
               </div>
               <ul className="check-card__rows">
@@ -413,6 +432,9 @@ export function LookCard({
           <button type="button" className="btn btn--secondary" onClick={() => onPlan(outfit)}>
             <Bookmark size={15} aria-hidden /> Save to week
           </button>
+          <button type="button" className="btn btn--secondary" onClick={openShare}>
+            <Share2 size={15} aria-hidden /> Share
+          </button>
           <button type="button" className="btn btn--secondary" onClick={onEdit}>
             <Pencil size={15} aria-hidden /> Edit look
           </button>
@@ -442,6 +464,13 @@ export function LookCard({
           </button>
         </div>
       </div>
+      <ShareLookModal
+        open={shareLook !== null}
+        look={shareLook}
+        items={items}
+        onClose={() => setShareLook(null)}
+        toast={toast}
+      />
     </article>
   );
 }

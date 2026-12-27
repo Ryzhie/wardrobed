@@ -55,6 +55,7 @@ import {
   presetToOutfit,
 } from "./lib/outfits";
 import { defaultPacks, resolveRules, setPackSchedule, togglePackRule, updatePack } from "./lib/packs";
+import { readSharedLookParam } from "./lib/share";
 import { defaultTripSettings, normalizeTripSettings, type TripPlan } from "./lib/packing";
 import { analyzeGaps, defaultWishlistName, wishlistItemToItem, type WishlistDraft } from "./lib/gaps";
 import { loadState, saveState } from "./lib/storage";
@@ -71,6 +72,7 @@ import { LaundryDrawer } from "./components/LaundryDrawer";
 import { PresetsDrawer } from "./components/PresetsDrawer";
 import { WishlistDrawer } from "./components/WishlistDrawer";
 import { TravelPlanner } from "./components/TravelPlanner";
+import { SharedLookView } from "./components/SharedLookView";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { ItemImage } from "./components/ItemImage";
 import { GlassSurface } from "./components/GlassSurface";
@@ -113,7 +115,7 @@ function dailySlotsLabel(dressPack: "uniform" | "smart" | null): string {
   return "Two looks a day: home + out";
 }
 
-export default function App() {
+function WardrobedApp() {
   const isMobileNav = useIsMobileNav();
   const today = useMemo(() => getLondonToday(), []);
   const [state, setState] = useState<PersistedState>(() =>
@@ -1192,4 +1194,12 @@ export default function App() {
       )}
     </div>
   );
+}
+
+export default function App() {
+  const [sharedParam] = useState<string | null>(() =>
+    typeof window === "undefined" ? null : readSharedLookParam(window.location.search, window.location.hash),
+  );
+  if (sharedParam !== null) return <SharedLookView param={sharedParam} />;
+  return <WardrobedApp />;
 }
