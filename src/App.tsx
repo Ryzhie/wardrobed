@@ -7,6 +7,7 @@ import {
   Lightbulb,
   Settings2,
   Shirt,
+  ShoppingBag,
   ShoppingBasket,
   Snowflake,
   Sparkles,
@@ -28,6 +29,7 @@ import type {
   Preset,
   RuleId,
   WeatherMode,
+  WishlistItem,
 } from "./types";
 import { BASE_ITEMS, itemById, itemLabel } from "./data/items";
 import {
@@ -51,6 +53,7 @@ import {
   presetToOutfit,
 } from "./lib/outfits";
 import { defaultPacks, resolveRules, setPackSchedule, togglePackRule, updatePack } from "./lib/packs";
+import { analyzeGaps, defaultWishlistName, wishlistItemToItem, type WishlistDraft } from "./lib/gaps";
 import { loadState, saveState } from "./lib/storage";
 import { applyLearningEvent, learningEventFromOutfit } from "./lib/learning";
 import { clearAiSettings, defaultAiSettings, hasAiKey, loadAiSettings, saveAiSettings } from "./lib/settings";
@@ -63,6 +66,7 @@ import { ItemModal } from "./components/ItemModal";
 import { AddItemModal } from "./components/AddItemModal";
 import { LaundryDrawer } from "./components/LaundryDrawer";
 import { PresetsDrawer } from "./components/PresetsDrawer";
+import { WishlistDrawer } from "./components/WishlistDrawer";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { ItemImage } from "./components/ItemImage";
 import { GlassSurface } from "./components/GlassSurface";
@@ -129,6 +133,8 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [presetRequest, setPresetRequest] = useState<TodayRequest | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [wishlistOpen, setWishlistOpen] = useState(false);
+  const [wishlistDraft, setWishlistDraft] = useState<WishlistDraft | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [wardrobePreset, setWardrobePreset] = useState<WardrobePreset | undefined>(undefined);
   const [aiSettings, setAiSettings] = useState<AiSettings>(() => loadAiSettings());
@@ -183,6 +189,14 @@ export default function App() {
     () => (tab === "insights" ? buildInsights(items, state.laundry, state.worn, outfitWeather, rules) : null),
     [tab, items, state.laundry, state.worn, outfitWeather, rules],
   );
+  const gapAnalysis = useMemo(
+    () =>
+      tab === "insights"
+        ? analyzeGaps(items, state.laundry, state.worn, outfitWeather, today.isoDate, state.learning, rules)
+        : null,
+    [tab, items, state.laundry, state.worn, outfitWeather, today.isoDate, state.learning, rules],
+  );
+  const wishlist = state.wishlist ?? [];
   const v2 = useMemo(() => deriveV2(items), [items]);
   const v2Physical = v2.physicalPieces;
   const v2Ties = v2.tiesSplit;
@@ -511,6 +525,81 @@ export default function App() {
     setSelectedItemId(item.id);
   }
 
+  function openWishlist(draft?: WishlistDraft) {
+    setWishlistDraft(draft ?? null);
+    setWishlistOpen(true);
+  }
+
+  function closeWishlist() {
+    setWishlistOpen(false);
+    setWishlistDraft(null);
+  }
+
+  function newCustomId(): string {
+    return `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  }
+
+  function saveWishlist(draft: WishlistDraft) {
+    const name = (draft.name.trim() || defaultWishlistName(draft)).slice(0, 80);
+    const entry: WishlistItem = {
+      id: `wish-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+      name,
+      category: draft.category,
+      subcategory: draft.subcategory,
+      color: draft.color,
+      warmth: draft.warmth,
+      contexts: [...draft.contexts],
+      ...(draft.uniform !== undefined ? { uniform: [...draft.uniform] } : {}),
+      ...(draft.smartCasual !== undefined ? { smartCasual: draft.smartCasual } : {}),
+      createdAt: new Date().toISOString(),
+    };
+    setState((prev) => ({ ...prev, wishlist: [...(prev.wishlist ?? []), entry] }));
+    showToast(`Saved “${entry.name}” to your wishlist.`);
+  }
+
+  function removeWishlist(id: string) {
+    const entry = wishlist.find((w) => w.id === id);
+    setState((prev) => ({ ...prev, wishlist: (prev.wishlist ?? []).filter((w) => w.id !== id) }));
+    showToast(entry ? `Removed “${entry.name}” from your wishlist.` : "Removed from your wishlist.");
+  }
+
+  function convertWishlist(entry: WishlistItem) {
+    const item = wishlistItemToItem(entry, newCustomId());
+    setState((prev) => ({
+      ...prev,
+      addedItems: [...prev.addedItems, item],
+      wishlist: (prev.wishlist ?? []).filter((w) => w.id !== entry.id),
+    }));
+    closeWishlist();
+    setTab("wardrobe");
+    setWardrobePreset({ dress: "all", category: "all", nonce: Date.now() });
+    showToast(`Added ${item.name} to your wardrobe.`);
+  }
+
+  function addDraftToWardrobe(draft: WishlistDraft) {
+    const name = (draft.name.trim() || defaultWishlistName(draft)).slice(0, 80);
+    const item = wishlistItemToItem(
+      {
+        id: "draft",
+        name,
+        category: draft.category,
+        subcategory: draft.subcategory,
+        color: draft.color,
+        warmth: draft.warmth,
+        contexts: draft.contexts,
+        uniform: draft.uniform,
+        smartCasual: draft.smartCasual,
+        createdAt: new Date().toISOString(),
+      },
+      newCustomId(),
+    );
+    setState((prev) => ({ ...prev, addedItems: [...prev.addedItems, item] }));
+    closeWishlist();
+    setTab("wardrobe");
+    setWardrobePreset({ dress: "all", category: "all", nonce: Date.now() });
+    showToast(`Added ${item.name} to your wardrobe.`);
+  }
+
   function openWardrobePreset(preset: WardrobePreset) {
     setWardrobePreset(preset);
     setTab("wardrobe");
@@ -671,6 +760,23 @@ export default function App() {
           </p>
           <button type="button" className="btn btn--secondary btn--sm btn--full" onClick={() => setPresetsOpen(true)}>
             Open presets
+          </button>
+        </section>
+
+        <section className="sidebar-card wishlist-card">
+          <div className="sidebar-card__head">
+            <span className="sidebar-card__title">
+              <ShoppingBag size={15} aria-hidden /> Wishlist sandbox
+            </span>
+            <span className={`count-badge ${wishlist.length > 0 ? "is-active" : ""}`}>{wishlist.length}</span>
+          </div>
+          <p className="laundry-card__empty">
+            {wishlist.length === 0
+              ? "Try a piece before you buy — see the new looks it unlocks."
+              : `${wishlist.length} saved piece${wishlist.length === 1 ? "" : "s"} to compare.`}
+          </p>
+          <button type="button" className="btn btn--secondary btn--sm btn--full" onClick={() => openWishlist()}>
+            Open wishlist
           </button>
         </section>
 
@@ -860,6 +966,8 @@ export default function App() {
               insights={insights}
               learning={state.learning}
               rules={rules}
+              gapAnalysis={gapAnalysis}
+              wishlistCount={wishlist.length}
               onOpenLaundry={() => setLaundryOpen(true)}
               onFilterCasual={() => openWardrobePreset({ dress: "casual", nonce: Date.now() })}
               onFilterDress={() =>
@@ -869,6 +977,8 @@ export default function App() {
               onGoToday={() => setTab("today")}
               onOpenItem={openItem}
               onOpenSettings={() => setSettingsOpen(true)}
+              onOpenWishlist={() => openWishlist()}
+              onTryWishlist={(draft) => openWishlist(draft)}
             />
           )}
         </div>
@@ -959,6 +1069,24 @@ export default function App() {
         onDuplicate={(preset) => duplicatePreset(preset.id)}
         onDelete={(preset) => deletePreset(preset.id)}
         onNew={newPreset}
+      />
+
+      <WishlistDrawer
+        open={wishlistOpen}
+        items={items}
+        laundry={state.laundry}
+        worn={state.worn}
+        weather={outfitWeather}
+        todayIso={today.isoDate}
+        learning={state.learning}
+        rules={rules}
+        wishlist={wishlist}
+        initialDraft={wishlistDraft}
+        onClose={closeWishlist}
+        onSave={saveWishlist}
+        onRemove={removeWishlist}
+        onConvert={convertWishlist}
+        onAddDraft={addDraftToWardrobe}
       />
 
       <SettingsPanel

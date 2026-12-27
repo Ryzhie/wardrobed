@@ -291,6 +291,22 @@ export type HistoryEntry = {
   outfit: Outfit;
 };
 
+/** A hypothetical piece saved in the wishlist sandbox (not yet owned). */
+export type WishlistItem = {
+  id: string;
+  name: string;
+  category: Category;
+  subcategory: Subcategory;
+  color: ColorFamily;
+  warmth: 1 | 2 | 3 | 4 | 5;
+  contexts: ItemContext[];
+  /** Optional uniform-role override carried from an archetype (e.g. smart-only trousers). */
+  uniform?: UniformRole[];
+  /** Optional smart-casual override carried from an archetype. */
+  smartCasual?: boolean;
+  createdAt: string;
+};
+
 export type PersistedState = {
   laundry: string[];
   worn: Record<string, WearRecord>;
@@ -306,6 +322,8 @@ export type PersistedState = {
   presets?: Preset[];
   /** Constraint packs (School uniform, Smart casual, Casual) with their rule toggles. */
   packs?: ConstraintPack[];
+  /** Hypothetical pieces saved in the wishlist sandbox. */
+  wishlist?: WishlistItem[];
 };
 
 export type DayInfo = {

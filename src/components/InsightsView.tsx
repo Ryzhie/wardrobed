@@ -5,6 +5,7 @@ import {
   CircleAlert,
   CircleCheck,
   ClipboardCheck,
+  HeartHandshake,
   Hourglass,
   Layers,
   Lightbulb,
@@ -12,6 +13,7 @@ import {
   Palette,
   Plus,
   Settings2,
+  ShoppingBag,
   ShoppingBasket,
   Shirt,
   Sparkles,
@@ -21,11 +23,15 @@ import {
 } from "lucide-react";
 import type { Item, LearningProfile, RuleSet } from "../types";
 import type { ActionItem, Insights } from "../lib/outfits";
+import { outfitTitle } from "../lib/outfits";
 import { summarizeLearning } from "../lib/learning";
-import { slotLabel } from "../lib/date";
+import { slotLabel, weatherLabel } from "../lib/date";
+import { CATEGORY_LABELS, SUBCATEGORY_LABELS } from "../data/items";
+import { wishlistDraftFromArchetype, type GapAnalysis, type WishlistDraft } from "../lib/gaps";
 import { isUniformSafe } from "../lib/outfits";
 import { CONDITION_LABELS, itemCondition } from "./v2";
 import { ItemImage } from "./ItemImage";
+import { OutfitPreview } from "./OutfitPreview";
 
 function SeverityIcon({ severity }: { severity: "high" | "medium" | "good" }) {
   if (severity === "high") return <TriangleAlert size={17} aria-hidden />;
@@ -54,6 +60,8 @@ export function InsightsView({
   insights,
   learning,
   rules,
+  gapAnalysis,
+  wishlistCount,
   onOpenLaundry,
   onFilterCasual,
   onFilterDress,
@@ -61,11 +69,15 @@ export function InsightsView({
   onGoToday,
   onOpenItem,
   onOpenSettings,
+  onOpenWishlist,
+  onTryWishlist,
 }: {
   items: Item[];
   insights: Insights;
   learning?: LearningProfile;
   rules: RuleSet;
+  gapAnalysis: GapAnalysis | null;
+  wishlistCount: number;
   onOpenLaundry: () => void;
   onFilterCasual: () => void;
   onFilterDress: () => void;
@@ -73,6 +85,8 @@ export function InsightsView({
   onGoToday: () => void;
   onOpenItem: (item: Item) => void;
   onOpenSettings: () => void;
+  onOpenWishlist: () => void;
+  onTryWishlist: (draft: WishlistDraft) => void;
 }) {
   function runAction(action: ActionItem) {
     if (action.ctaAction === "open-laundry") onOpenLaundry();
@@ -192,6 +206,232 @@ export function InsightsView({
             </p>
           </div>
         </section>
+
+        {gapAnalysis && (
+          <section className="panel panel--wide gap-analyzer" aria-label="What to add next">
+            <div className="panel__head">
+              <div>
+                <p className="eyebrow">Gap analyzer</p>
+                <h2>What to add next</h2>
+              </div>
+              <div className="gap-analyzer__head-actions">
+                <span className="panel__head-icon">
+                  <ShoppingBag size={18} aria-hidden />
+                </span>
+                <button type="button" className="btn btn--secondary btn--sm" onClick={onOpenWishlist}>
+                  <ShoppingBag size={14} aria-hidden /> Wishlist sandbox{wishlistCount > 0 ? ` (${wishlistCount})` : ""}
+                </button>
+              </div>
+            </div>
+            <p className="gap-analyzer__lede">
+              Simulated against your {gapAnalysis.totalOutfits.toLocaleString("en-GB")} clean valid outfits in{" "}
+              {weatherLabel(gapAnalysis.weather).toLowerCase()} weather — ranked by how many new looks each piece
+              unlocks.
+            </p>
+            {gapAnalysis.missing.length === 0 ? (
+              <p className="gap-analyzer__empty">
+                Your wardrobe covers every archetype we check — nothing obvious to add right now.
+              </p>
+            ) : (
+              <ol className="gap-candidate-list">
+                {gapAnalysis.missing.map((candidate, index) => (
+                  <li key={candidate.id} className="gap-candidate" data-gap-id={candidate.id}>
+                    <div className="gap-candidate__info">
+                      <div className="gap-candidate__top">
+                        <span className="gap-candidate__rank">{String(index + 1).padStart(2, "0")}</span>
+                        <span className="gap-candidate__tile" aria-hidden>
+                          <ItemImage item={candidate.item} />
+                        </span>
+                        <div className="gap-candidate__title">
+                          <h3>{candidate.label}</h3>
+                          <p className="gap-candidate__meta">
+                            {CATEGORY_LABELS[candidate.category]} · {SUBCATEGORY_LABELS[candidate.subcategory]} ·{" "}
+                            {candidate.colorLabel} · warmth {candidate.warmth}/5 ·{" "}
+                            {candidate.duplicate ? "second piece" : "new option"}
+                          </p>
+                        </div>
+                        <span className="gap-candidate__roi">
+                          <strong>+{candidate.newCount}</strong>
+                          <span>new outfit{candidate.newCount === 1 ? "" : "s"}</span>
+                        </span>
+                      </div>
+                      <p className="gap-candidate__reason">{candidate.reason}</p>
+                      <p className="gap-candidate__why">{candidate.why}</p>
+                      <div className="gap-candidate__actions">
+                        <button
+                          type="button"
+                          className="btn btn--primary btn--sm"
+                          onClick={() => onTryWishlist(wishlistDraftFromArchetype(candidate))}
+                          aria-label={`Try ${candidate.label} in wishlist — plus ${candidate.newCount} new outfits`}
+                        >
+                          <ShoppingBag size={14} aria-hidden /> Try in wishlist
+                        </button>
+                        <span className="gap-candidate__pools">
+                          {candidate.byPool.dressFormal > 0 && (
+                            <span className="chip chip--ink">Formal {candidate.byPool.dressFormal}</span>
+                          )}
+                          {candidate.byPool.dressSmart > 0 && (
+                            <span className="chip chip--ink">Smart {candidate.byPool.dressSmart}</span>
+                          )}
+                          {candidate.byPool.dressSmartCasual > 0 && (
+                            <span className="chip chip--ink">Smart-casual {candidate.byPool.dressSmartCasual}</span>
+                          )}
+                          {candidate.byPool.home > 0 && <span className="chip">Home {candidate.byPool.home}</span>}
+                          {candidate.byPool.out > 0 && <span className="chip">Out {candidate.byPool.out}</span>}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="gap-candidate__looks">
+                      <p className="gap-candidate__looks-label">Example new looks</p>
+                      <div className="look-preview-grid look-preview-grid--gap">
+                        {candidate.examples.slice(0, 4).map((outfit) => (
+                          <OutfitPreview key={outfit.id} outfit={outfit} items={[...items, candidate.item]} />
+                        ))}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {gapAnalysis.dressPack !== null && gapAnalysis.dressGaps.length > 0 && (
+              <div className="gap-school">
+                <p className="gap-school__label">
+                  {gapAnalysis.dressPack === "uniform" ? "At school" : "For smart-casual days"}
+                </p>
+                <ul className="gap-school__list">
+                  {gapAnalysis.dressGaps.map((candidate) => (
+                    <li key={candidate.id}>
+                      <button
+                        type="button"
+                        className="gap-school__chip"
+                        onClick={() => onTryWishlist(wishlistDraftFromArchetype(candidate))}
+                        aria-label={`Try ${candidate.label} in wishlist — plus ${candidate.newCount} new outfits`}
+                      >
+                        <span className="swatch swatch--sm" style={{ background: candidate.colorHex }} aria-hidden />
+                        <span className="gap-school__name">{candidate.label}</span>
+                        <span className="gap-school__roi">+{candidate.newCount}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {gapAnalysis.bottlenecks.some((bottleneck) => bottleneck.severity !== "good") && (
+              <div className="gap-risk">
+                <p className="gap-school__label">Laundry risk — what happens if one piece goes to the wash</p>
+                <ul className="gap-risk__list">
+                  {gapAnalysis.bottlenecks
+                    .filter((bottleneck) => bottleneck.severity !== "good")
+                    .slice(0, 4)
+                    .map((bottleneck) => (
+                      <li key={bottleneck.id} className={`gap-risk__item gap-risk__item--${bottleneck.severity}`}>
+                        <span className="gap-risk__icon">
+                          {bottleneck.severity === "high" ? (
+                            <TriangleAlert size={15} aria-hidden />
+                          ) : (
+                            <CircleAlert size={15} aria-hidden />
+                          )}
+                        </span>
+                        <span className="gap-risk__text">
+                          <strong>{bottleneck.title}</strong>
+                          <span>{bottleneck.detail}</span>
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            )}
+          </section>
+        )}
+
+        {gapAnalysis && (
+          <section className="panel panel--wide orphan-panel" aria-label="Orphan pieces">
+            <div className="panel__head">
+              <div>
+                <p className="eyebrow">Orphan rescue</p>
+                <h2>Orphan pieces — style it 3 ways</h2>
+              </div>
+              <span className="panel__head-icon">
+                <HeartHandshake size={18} aria-hidden />
+              </span>
+            </div>
+            <p className="gap-analyzer__lede">
+              Clean pieces with two or fewer valid looks right now. Each one gets every look it has (up to three) —
+              tap a look or the piece to open it.
+            </p>
+            {gapAnalysis.orphans.length === 0 ? (
+              <div className="orphan-empty">
+                <span className="orphan-empty__icon">
+                  <CircleCheck size={22} aria-hidden />
+                </span>
+                <div>
+                  <p className="orphan-empty__title">No orphan pieces right now.</p>
+                  <p className="orphan-empty__text">
+                    Every clean piece has three or more valid outfits in{" "}
+                    {weatherLabel(gapAnalysis.weather).toLowerCase()} weather. Put a few pieces in laundry or switch
+                    the weather to see orphans appear here.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <ul className="orphan-list">
+                {gapAnalysis.orphans.map((orphan) => (
+                  <li key={orphan.item.id} className="orphan-card" data-orphan-id={orphan.item.id}>
+                    <button
+                      type="button"
+                      className="orphan-card__head"
+                      onClick={() => onOpenItem(orphan.item)}
+                      aria-label={`Open ${orphan.item.name} — ${orphan.count} clean look${orphan.count === 1 ? "" : "s"}`}
+                    >
+                      <span className="orphan-card__thumb">
+                        <ItemImage item={orphan.item} />
+                      </span>
+                      <span className="orphan-card__text">
+                        <span className="orphan-card__name">{orphan.item.name}</span>
+                        <span className="orphan-card__meta">
+                          {orphan.item.colorLabel} ·{" "}
+                          {isUniformSafe(orphan.item)
+                            ? "uniform-safe"
+                            : orphan.item.smartCasual
+                              ? "smart-casual"
+                              : "casual pool"}
+                        </span>
+                      </span>
+                      <span className="badge badge--orphan">
+                        {orphan.count} clean look{orphan.count === 1 ? "" : "s"}
+                      </span>
+                    </button>
+                    <p className="orphan-card__reason">{orphan.reason}</p>
+                    <div className="orphan-card__looks">
+                      {orphan.outfits.map((outfit) => (
+                        <OutfitPreview
+                          key={outfit.id}
+                          outfit={outfit}
+                          items={items}
+                          showScore
+                          onOpen={() => onOpenItem(orphan.item)}
+                          ariaLabel={`Open ${orphan.item.name} — look: ${outfitTitle(outfit, items)}`}
+                        />
+                      ))}
+                      {Array.from({ length: Math.max(0, 3 - orphan.outfits.length) }).map((_, index) => (
+                        <div key={`unlock-${index}`} className="orphan-unlock">
+                          <span className="orphan-unlock__icon">
+                            <Sparkles size={15} aria-hidden />
+                          </span>
+                          <span className="orphan-unlock__text">
+                            {orphan.count === 0
+                              ? "No clean look yet — wash a partner or try a piece from What to add next."
+                              : "Want a third way? Wash a partner or try a piece from What to add next."}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
 
         <section className="panel panel--wide learning-panel" aria-label="Learning from your picks">
           <div className="panel__head">

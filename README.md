@@ -1,6 +1,6 @@
 # Wardrobed — public demo
 
-**An outfit studio that shows its work.** A clean wardrobe, a deterministic stylist with visible rules, toggleable constraint packs, laundry tracking and weekly planning — running entirely in the browser with zero setup and no account.
+**An outfit studio that shows its work.** A clean wardrobe, a deterministic stylist with visible rules, toggleable constraint packs, laundry tracking, weekly planning and a gap analyzer + wishlist sandbox — running entirely in the browser with zero setup and no account.
 
 [**Live demo → wardrobed-demo.vercel.app**](https://wardrobed-demo.vercel.app)
 
@@ -14,8 +14,9 @@ Wardrobed is a personal wardrobe app rebuilt as a **public, data-free demo**. Ev
 - **Constraint packs** — School uniform, Smart casual and Casual. Each pack owns a set of rules; toggle a whole pack or a single rule and the stylist adapts immediately.
 - **Deterministic stylist** — colour theory, silhouette/fabric affinity, weather fit, freshness and rotation scoring. No LLM in the loop, no network call, same inputs → same picks.
 - **Pretrained priors** — a brand-new visitor gets good looks straight away from a small learning profile; your own picks, edits, shuffles and wears gradually take over.
+- **Gap analyzer + wishlist sandbox** — "What to add next" ranks missing pieces by the exact number of new outfits they unlock, "Orphan pieces" styles barely-worn pieces, and the wishlist sandbox lets you try a hypothetical piece, save it and convert it into a real wardrobe item. Deterministic, local and AI-free.
 - **Optional BYOK AI** — bring your own OpenAI / OpenRouter / Anthropic / OpenAI-compatible key for garment auto-tagging and outfit captions. The key lives in `localStorage` only and requests go straight from your browser to the provider.
-- **Local-first** — wardrobe edits, laundry, plan, learning and AI settings are saved in `localStorage`. There is no backend.
+- **Local-first** — wardrobe edits, wishlist, laundry, plan, learning and AI settings are saved in `localStorage`. There is no backend.
 
 ## Screenshots
 
@@ -35,6 +36,26 @@ Wardrobed is a personal wardrobe app rebuilt as a **public, data-free demo**. Ev
 | --- | --- |
 | ![Today view with the Smart casual pack](docs/screenshots/smart-casual.jpg) | ![Mobile Today view](docs/screenshots/mobile-today.jpg) |
 
+| Gap analyzer — What to add next | Wishlist sandbox |
+| --- | --- |
+| ![Gap analyzer](docs/screenshots/insights-gaps.jpg) | ![Wishlist sandbox](docs/screenshots/wishlist-sandbox.jpg) |
+
+| Saved wishlist | Orphan pieces (warm weather) |
+| --- | --- |
+| ![Saved wishlist](docs/screenshots/wishlist-saved.jpg) | ![Orphan pieces in warm weather](docs/screenshots/orphans-warm.jpg) |
+
+| Orphan pieces (wash day) | Mobile saved wishlist |
+| --- | --- |
+| ![Orphan pieces on a wash day](docs/screenshots/orphans-washday.jpg) | ![Mobile saved wishlist](docs/screenshots/mobile-wishlist-saved.jpg) |
+
+| Mobile gap analyzer | Mobile wishlist sandbox |
+| --- | --- |
+| ![Mobile gap analyzer](docs/screenshots/mobile-insights-gaps.jpg) | ![Mobile wishlist sandbox](docs/screenshots/mobile-wishlist-sandbox.jpg) |
+
+| Mobile wishlist result | Mobile orphan pieces |
+| --- | --- |
+| ![Mobile wishlist result](docs/screenshots/mobile-wishlist-result.jpg) | ![Mobile orphan pieces](docs/screenshots/mobile-orphans.jpg) |
+
 ## Features
 
 ### Today
@@ -47,7 +68,7 @@ Plan the week ahead in one tap. The planner rotates pieces, avoids repeating the
 Search, filter by category, dress-code pool or use type, favourite pieces, toggle laundry, and open any piece for its full spec sheet (uniform roles, contexts, warmth, condition, combo count). Add new pieces with a photo: the app removes a plain background and detects the colour family in the browser — no API key needed.
 
 ### Insights
-Wardrobe health at a glance: active constraint packs, clean-look counts per slot, bottlenecks, small moves that unlock more outfits, neglected pieces, the most versatile pieces, tie rules, condition checks, palette breakdown and gaps.
+Wardrobe health at a glance: **What to add next** (the gap analyzer), **Orphan pieces — style it 3 ways**, laundry risk, active constraint packs, clean-look counts per slot, small moves that unlock more outfits, the most versatile pieces, tie rules, condition checks, palette breakdown and gaps.
 
 ### Rules & settings
 - Toggle **School uniform**, **Smart casual** and **Casual** packs on or off.
@@ -80,6 +101,16 @@ The engine in `src/lib/outfits.ts` is a pure, deterministic scorer:
 4. **Learning** — `src/lib/learning.ts` records wear/pick/edit/save/favourite/shuffle signals into item, pair, colour-pair, layer and category affinities. `src/lib/priors.ts` seeds a small pretrained profile so the first visit already looks styled; real signals decay and replace it.
 
 The same engine powers Today, Week, the editor preview, presets and Insights, so scores and validity always agree.
+
+## Gap analyzer and wishlist sandbox
+
+Insights opens with **What to add next** — a deterministic gap analyzer that simulates adding a missing piece to your clean wardrobe and ranks the top 5 by the exact number of new valid outfits it unlocks ("+N new outfits"). Candidates come from a 31-entry taxonomy table (`GAP_ARCHETYPES` in `src/lib/gaps.ts`: subcategory × colour × warmth × context — white formal shirt, grey jumper, navy hoodie, black smart trousers, extra tie, warm puffer and more). Each candidate shows its pool breakdown (formal / smart / smart-casual / home / out), a one-line reason, up to four example new looks, and a **Try in wishlist** action; an "At school" row keeps formal/smart gaps visible (or "For smart-casual days" under the Smart casual pack; hidden when no dress pack is on), and a "Laundry risk" strip shows what happens when a key piece goes to the wash (e.g. "If White shirt goes to laundry: formal 4 → 0 (blocked), out 199 → 171"). In the 18-piece demo wardrobe in cold weather, grey sweatshirt and black sweatshirt rank first at +127, then grey jumper, navy jumper and black jumper at +102.
+
+**Orphan pieces — style it 3 ways** lists clean pieces with two or fewer valid outfits, with every valid look they have (up to three), a score, and a tap-to-open item; when a piece has fewer than three looks the remaining slot explains how to unlock more. In the demo wardrobe cold/mild weather surfaces the burgundy tie (2 looks), warm weather surfaces both ties, and a wash day surfaces the formal capsule (including 0-look cards that point to laundry).
+
+**Wishlist sandbox** ("Try a piece before you buy") is a drawer reachable from Insights and the sidebar. Pick category, type, colour, warmth 1–5 and Home/Out/At school contexts (or start from a quick pick or a gap candidate) to see the live +N new outfits, the gaps it fills (missing archetype, orphan rescue, bottleneck relief, unblocked pool) and example looks. Save pieces to the wishlist (`PersistedState.wishlist`, normalised on load), remove them, or convert them into real wardrobe items with one tap. Everything is local, deterministic and AI-free.
+
+The ROI maths is exact: adding an item can only create outfits that contain it, so the analyzer enumerates only the combinations involving the candidate using the engine's own pool rules and `outfitIsValid`, including multi-role pieces (a jumper top also works as a layer). `analyzeGaps` runs in ~10–16 ms cold and ~2–3 ms warm; `simulateWishlistItem` in ~1–4 ms. See `docs/gaps.md` for the full method, sample output, limits and test notes.
 
 ## CLI, MCP and HTTP API
 
@@ -214,7 +245,7 @@ Supported providers: OpenAI, OpenRouter, Anthropic, or any OpenAI-compatible `/c
 ```
 src/
   App.tsx                 app shell, state, routing between views
-  types.ts                items, outfits, constraint packs, AI settings
+  types.ts                items, outfits, constraint packs, wishlist, AI settings
   data/items.ts           18 demo items + label maps
   lib/
     outfits.ts            deterministic engine: compatibility, scoring, plans, insights
@@ -227,7 +258,8 @@ src/
     ai.ts                 optional provider calls (chat, auto-tag, caption)
     imageTools.ts         resize, heuristic background removal, colour extraction
     weather.ts            Open-Meteo client + weather mode mapping
-  components/             Today, Week, Wardrobe, Insights, Editor, drawers, modals
+    gaps.ts               gap analyzer, orphan rescue, wishlist simulation + archetypes
+  components/             Today, Week, Wardrobe, Insights, Editor, WishlistDrawer, OutfitPreview, drawers, modals
   assets/
     wardrobe/             procedural flat-lay PNG sources
     wardrobe-opt/         optimised WebP flat-lays used by the app
@@ -254,12 +286,14 @@ scripts/
   validate_items.mjs      demo wardrobe data checks
   engine-check.mjs        engine, constraint packs, presets, learning, storage checks
   weather-check.mjs       weather client unit checks + live Open-Meteo checks
+  gap-check.mjs           gap analyzer, orphan, bottleneck, wishlist checks
   cli-check.mjs           CLI end-to-end checks
   mcp-check.mjs           MCP stdio smoke test
   api-check.mjs           HTTP API handler checks
 docs/
   cli.md                  CLI reference
   mcp.md                  MCP server + HTTP API reference
+  gaps.md                 gap analyzer + wishlist sandbox notes
   screenshots/            app screenshots
   demo-wardrobe-sheet.png flat-lay contact sheet
   worn-contact-sheet.png  worn sprite contact sheet
@@ -279,10 +313,11 @@ npm run mcp            # MCP server over stdio
 ### Checks
 
 ```bash
-npm run check          # items + engine + weather
+npm run check          # items + engine + weather + gaps
 npm run check:items    # validates the 18-item demo wardrobe
 npm run check:engine   # 144 engine / constraint-pack / preset / learning / storage checks
 npm run check:weather  # weather client checks (includes live Open-Meteo calls)
+npm run check:gaps     # 136 gap analyzer / orphan / bottleneck / wishlist checks
 npm run check:cli      # 63 CLI end-to-end checks (items, suggest, score, explain, plan, packs, errors)
 npm run check:mcp      # 25 MCP stdio checks (initialize, tools/list, every tool, packs, validation)
 npm run check:api      # 36 HTTP API handler checks (payloads, CORS, packs, validation, errors)
@@ -309,7 +344,7 @@ vercel --prod
 ## Privacy
 
 - No analytics, no cookies, no backend.
-- Wardrobe state lives in `localStorage` (`wardrobed-state-v1`); AI settings live in `wardrobed-ai-v1`.
+- Wardrobe state (including the wishlist) lives in `localStorage` (`wardrobed-state-v1`); AI settings live in `wardrobed-ai-v1`.
 - The only network requests are the optional live weather lookup (Open-Meteo) and, if you add a key, requests to the AI provider you configured.
 - Reset everything from **Rules & settings → Your data → Reset local data**.
 

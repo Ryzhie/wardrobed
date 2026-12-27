@@ -1,4 +1,16 @@
-import type { GarmentStyling, InnerLayer, PersistedState, Preset, WeatherMode } from "../types";
+import type {
+  Category,
+  ColorFamily,
+  GarmentStyling,
+  InnerLayer,
+  ItemContext,
+  PersistedState,
+  Preset,
+  Subcategory,
+  UniformRole,
+  WeatherMode,
+  WishlistItem,
+} from "../types";
 import { emptyLearningProfile, normalizeLearningProfile } from "./learning";
 import { normalizePacks } from "./packs";
 import { pretrainedLearning, starterPresets } from "./priors";
@@ -6,6 +18,71 @@ import { pretrainedLearning, starterPresets } from "./priors";
 const STORAGE_KEY = "wardrobed-state-v1";
 
 type SavedLocation = { lat: number; lon: number; label: string };
+
+const WISHLIST_CATEGORIES: Category[] = ["top", "bottom", "layer", "accessory"];
+const WISHLIST_SUBCATEGORIES: Record<Category, Subcategory[]> = {
+  top: ["shirt", "polo", "jumper", "sweatshirt", "tshirt", "longsleeve"],
+  bottom: ["trousers", "jeans", "joggers", "shorts"],
+  layer: ["jacket", "puffer", "hoodie", "trackjacket"],
+  accessory: ["tie"],
+};
+const WISHLIST_COLORS: ColorFamily[] = [
+  "black",
+  "navy",
+  "white",
+  "grey",
+  "brown",
+  "beige",
+  "blue",
+  "teal",
+  "sage",
+  "rust",
+  "burgundy",
+  "red",
+  "orange",
+  "multi",
+];
+const WISHLIST_CONTEXTS: ItemContext[] = ["home", "out", "dress"];
+const WISHLIST_UNIFORM_ROLES: UniformRole[] = ["formal", "smart"];
+
+export function normalizeWishlist(value: unknown): WishlistItem[] {
+  if (!Array.isArray(value)) return [];
+  const wishlist: WishlistItem[] = [];
+  const seen = new Set<string>();
+  for (const raw of value) {
+    if (!raw || typeof raw !== "object") continue;
+    const w = raw as Partial<WishlistItem>;
+    if (typeof w.id !== "string" || !w.id.trim() || seen.has(w.id)) continue;
+    if (typeof w.name !== "string" || !w.name.trim()) continue;
+    if (!WISHLIST_CATEGORIES.includes(w.category as Category)) continue;
+    const category = w.category as Category;
+    if (!WISHLIST_SUBCATEGORIES[category].includes(w.subcategory as Subcategory)) continue;
+    if (!WISHLIST_COLORS.includes(w.color as ColorFamily)) continue;
+    const warmth = Number(w.warmth);
+    if (!Number.isInteger(warmth) || warmth < 1 || warmth > 5) continue;
+    const contexts = Array.isArray(w.contexts)
+      ? Array.from(new Set(w.contexts.filter((c): c is ItemContext => WISHLIST_CONTEXTS.includes(c as ItemContext))))
+      : [];
+    const uniform = Array.isArray(w.uniform)
+      ? WISHLIST_UNIFORM_ROLES.filter((role) => (w.uniform as unknown[]).includes(role))
+      : undefined;
+    const smartCasual = typeof w.smartCasual === "boolean" ? w.smartCasual : undefined;
+    seen.add(w.id);
+    wishlist.push({
+      id: w.id.trim(),
+      name: w.name.trim().slice(0, 80),
+      category,
+      subcategory: w.subcategory as Subcategory,
+      color: w.color as ColorFamily,
+      warmth: warmth as 1 | 2 | 3 | 4 | 5,
+      contexts: contexts.length > 0 ? contexts : ["home", "out"],
+      ...(uniform !== undefined ? { uniform } : {}),
+      ...(smartCasual !== undefined ? { smartCasual } : {}),
+      createdAt: typeof w.createdAt === "string" ? w.createdAt : "",
+    });
+  }
+  return wishlist;
+}
 
 function normalizePresets(value: unknown): Preset[] {
   if (!Array.isArray(value)) return [];
@@ -71,6 +148,7 @@ export function defaultState(weather: WeatherMode = "cold"): PersistedState {
     learning: pretrainedLearning(),
     presets: starterPresets(),
     packs: normalizePacks(undefined),
+    wishlist: [],
   };
 }
 
@@ -100,6 +178,7 @@ export function loadState(fallbackWeather: WeatherMode = "cold"): PersistedState
       learning: hasLearning ? learning : pretrainedLearning(),
       presets: Array.isArray(parsed.presets) ? normalizePresets(parsed.presets) : starterPresets(),
       packs: normalizePacks(parsed.packs),
+      wishlist: normalizeWishlist(parsed.wishlist),
     };
   } catch {
     return defaultState(fallbackWeather);
